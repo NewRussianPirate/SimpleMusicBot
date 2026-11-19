@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
 using System.Threading.Tasks;
 using BotInterface;
 using BotInterface.Channels;
@@ -28,19 +31,48 @@ namespace MusicBotBase
 
 		private readonly ulong _guildId;
 
-		public PlayerTrackChangeAsyncCallback(ulong guildId, ILogger logger, TEmbedBuilder emBuilder, TChannel ch,
-			IGuildUniqueMessagesController<TEmbed, TMsgProperties, TChannel, TUser> playerStatusMsgs)
+		private readonly uint _nextTracksCountInStatusMsg;
+
+		private readonly IReadOnlyCollection<ITrack> _playlist;
+
+		public PlayerTrackChangeAsyncCallback(ulong guildId, IReadOnlyCollection<ITrack> playlist, ILogger logger, TEmbedBuilder emBuilder, TChannel ch,
+			IGuildUniqueMessagesController<TEmbed, TMsgProperties, TChannel, TUser> playerStatusMsgs, uint nextTracksCountInStatusMsg = 10)
 		{
 			_logger = logger;
 			_emBuilder = emBuilder;
 			_ch = ch;
 			_playerStatusMsgs = playerStatusMsgs;
 			_guildId = guildId;
+			_playlist = playlist ?? throw new ArgumentNullException(nameof(playlist));
+			_nextTracksCountInStatusMsg = nextTracksCountInStatusMsg;
+		}
+
+		private string CreateTrackListStr(IReadOnlyCollection<ITrack> playlist, ITrack currentTrack)
+		{
+			if (playlist.Count == 0)
+				return string.Empty;
+			if (playlist.Count == 1)
+				return currentTrack.ToString();
+			else
+			{
+				var trackEnumerable = playlist.Take((int)_nextTracksCountInStatusMsg);
+				var tookCount = trackEnumerable.Count();
+				var trackIter = trackEnumerable.GetEnumerator();
+				StringBuilder sb = new(tookCount * 20);
+				sb.AppendLine(currentTrack.ToString())
+				.AppendLine()
+				.AppendLine(tookCount - 1 == 1? "------ *Next track in the playlist:* ------\n" : $"------ *Next {tookCount - 1} tracks in the playlist:* ------\n");
+				trackIter.MoveNext();
+				while (trackIter.MoveNext())
+					sb.AppendLine(trackIter.Current.ToString());
+				return sb.ToString();
+			}
 		}
 
 		public async ValueTask InvokeAsync(ITrack track)
 		{
-			var embed = _emBuilder.BuildEmbedForTrack<TEmbedBuilder, TEmbed>(track, Color.Green, "Now playing:");
+			var embedContent = CreateTrackListStr(_playlist, track);
+			var embed = _emBuilder.BuildEmbed($"Now playing ({_playlist.Count} in playlist):", embedContent, Color.Green, true);
 			if (!_playerStatusMsgs.TryGetMessage(_guildId, out var msg))
 			{
 				try

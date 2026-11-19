@@ -4,7 +4,7 @@
     /// Represents playlist for <see cref="IAsyncSoundPlayer"/>. Access to this object should be synchronized, for example eather
     /// as blocking collection, eather as concurrent collection.
     /// </summary>
-    public interface IPlaylistQueue : IEnumerable<ITrack>
+    public interface IPlaylistQueue : IReadOnlyCollection<ITrack>
     {
         public void AddTrack(ITrack track);
 

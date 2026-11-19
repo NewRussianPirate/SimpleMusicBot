@@ -103,7 +103,7 @@ namespace MusicBotBase.SlashCommands
 						_logger.LogError($"Failed to get channel for the resume interaction on guild {guildId}, interaction id: {interaction.Id}");
 					else
 						newTrackCallback = new PlayerTrackChangeAsyncCallback<TEmbed, TEmbedBuilder, TMsgProperties, TChannel, TUser>
-							(guildId, _logger, bot.EmbedBuilder, channel!, _playerStatusMessages);
+							(guildId, player.Playlist, _logger, bot.EmbedBuilder, channel!, _playerStatusMessages);
 					await VoiceChannelConnectorHelper<TEmbed, TMsgProperties, TChannel, TVoiceChannel, TUser>.ConnectToVCAndPlayAsync(player, voiceChannel,
 						newTrackCallback == null ? null : newTrackCallback.InvokeAsync);
 				}

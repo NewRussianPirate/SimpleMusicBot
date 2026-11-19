@@ -89,22 +89,6 @@ namespace MusicBotBase.SlashCommands
 
 		protected readonly IRemoteTrackCreator _trackCreator;
 
-		protected async Task<bool> TryCreateRemoteTrackAndAddItToPlaylist(string url, TSlashInteraction interaction, IAsyncSoundPlayer player)
-		{
-			try
-			{
-				var track = await _trackCreator.CreateTrackFromUrlAsync(url);
-			}
-			catch (Exception e)
-			{
-				await interaction.ModifyRespondAsync("Failed to add track to the playlist :(");
-				_logger.LogError($"Failed to create a remote track. Exception: {e}");
-				return false;
-			}
-			return true;
-			throw new NotImplementedException();
-		}
-
 		public PlayRemoteDispatcher(IBotSlashCommand command, ILogger logger, IRemoteTrackCreator remoteTrackCreator,
 			IGuildUniqueMessagesController<TEmbed, TMsgProperties, TChannel, TUser> soundPlayerStatusMessagesController) : base(command)
 		{
@@ -263,7 +247,7 @@ namespace MusicBotBase.SlashCommands
 										await interaction.RespondAsync("Given url doesn't contains a playlist.");
 										return;
 									}
-									catch(Exception e)
+									catch (Exception e)
 									{
 										await interaction.RespondAsync("Failed to extract playlist info from the given url :(");
 										_logger.LogError($"Can't extract playlist info from a given url. Exception: {e}");
@@ -300,7 +284,7 @@ namespace MusicBotBase.SlashCommands
 							_logger.LogError($"Failed to get channel for the resume interaction on guild {guildId}, interaction id: {interaction.Id}");
 						else
 							newTrackCallback = new PlayerTrackChangeAsyncCallback<TEmbed, TEmbedBuilder, TMsgProperties, TChannel, TUser>
-								(guildId, _logger, bot.EmbedBuilder, channel!, _playerStatusMessages);
+								(guildId, player.Playlist, _logger, bot.EmbedBuilder, channel!, _playerStatusMessages);
 						await VoiceChannelConnectorHelper<TEmbed, TMsgProperties, TChannel, TVoiceChannel, TUser>.ConnectToVCAndPlayAsync(player, voiceChannel,
 							newTrackCallback == null ? null : newTrackCallback.InvokeAsync);
 					}

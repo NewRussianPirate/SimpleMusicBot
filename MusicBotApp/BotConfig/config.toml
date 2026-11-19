@@ -1,0 +1,20 @@
+[discord_bot]
+# Insert discord bot token. Token must be non-empty string.
+token = ""
+provide_external_lib_logging = true
+enable_libdave_logs = false
+
+[music_bot]
+ffmpeg_path = "PATH"
+# music_directories = ["C:\\Path_to_music_directory1", "C:\\Path_to_music_directory2"]
+music_file_extensions = [".mp3", ".mp4", ".webm", ".opus"]
+
+[yt-dlp]
+yt_dlp_path = "PATH"
+extract_audio = true
+# yt_login = ""
+# yt_password = ""
+# cookies_from_browser = ""
+# downloader = ""
+# downloader_args = ""
+# two_factor = ""

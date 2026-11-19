@@ -1,0 +1,9 @@
+<Project>
+  <PropertyGroup>
+    <!-- Available constants:
+    DISCORD_NET_DIRECT_LINKING - Link Discord.Net lib as prebuilded .dlls as "Reference Include";
+    DISCORD_NET_PROJECT_LINKING - Link Discord.Net lib as project with "ProjectReference Include";
+    -->
+    <DefineConstants>$(DefineConstants);DISCORD_NET_DIRECT_LINKING</DefineConstants>
+  </PropertyGroup>
+</Project>

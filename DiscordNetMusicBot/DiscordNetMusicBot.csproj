@@ -1,0 +1,59 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>net8.0</TargetFrameworks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  	<DiscordNetLibPath>..\Dependencies</DiscordNetLibPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MusicBotBase\MusicBotBase.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BotSoundPlayer\SoundPlayer.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+      <PackageReference Include="Microsoft.Extensions.Logging" Version="8.0.0" />
+  </ItemGroup>
+
+  <!-- For direct linking Discord.Net. libs -->
+  <ItemGroup Condition="$(DefineConstants.Contains('DISCORD_NET_DIRECT_LINKING'))">
+      <PackageReference Include="Newtonsoft.Json" Version="13.0.0.0" />
+  </ItemGroup>
+
+  <ItemGroup Condition="$(DefineConstants.Contains('DISCORD_NET_PROJECT_LINKING'))">
+    <ProjectReference Include="$(DiscordNetLibPath)\Discord.Net\src\Discord.Net.Commands\Discord.Net.Commands.csproj" AdditionalProperties="Configuration=$(Configuration)" />
+    <ProjectReference Include="$(DiscordNetLibPath)\Discord.Net\src\Discord.Net.Core\Discord.Net.Core.csproj" AdditionalProperties="Configuration=$(Configuration)" />
+    <ProjectReference Include="$(DiscordNetLibPath)\Discord.Net\tools\Discord.Net.Dave\Discord.Net.Dave.csproj" AdditionalProperties="Configuration=$(Configuration)" />
+    <ProjectReference Include="$(DiscordNetLibPath)\Discord.Net\src\Discord.Net.Interactions\Discord.Net.Interactions.csproj" AdditionalProperties="Configuration=$(Configuration)" />
+    <ProjectReference Include="$(DiscordNetLibPath)\Discord.Net\src\Discord.Net.Rest\Discord.Net.Rest.csproj" AdditionalProperties="Configuration=$(Configuration)" />
+    <ProjectReference Include="$(DiscordNetLibPath)\Discord.Net\src\Discord.Net.WebSocket\Discord.Net.WebSocket.csproj" AdditionalProperties="Configuration=$(Configuration)" />
+  </ItemGroup>
+
+  <ItemGroup Condition="$(DefineConstants.Contains('DISCORD_NET_DIRECT_LINKING'))">
+    <Reference Include="Discord.Net.Commands">
+      <HintPath>$(DiscordNetLibPath)\Discord.Net\src\Discord.Net.Commands\bin\Release\$(TargetFramework)\Discord.Net.Commands.dll</HintPath>
+    </Reference>
+    <Reference Include="Discord.Net.Core">
+      <HintPath>$(DiscordNetLibPath)\Discord.Net\src\Discord.Net.Core\bin\Release\$(TargetFramework)\Discord.Net.Core.dll</HintPath>
+    </Reference>
+    <Reference Include="Discord.Net.Dave">
+      <HintPath>$(DiscordNetLibPath)\Discord.Net\tools\Discord.Net.Dave\bin\Release\$(TargetFramework)\Discord.Net.Dave.dll</HintPath>
+    </Reference>
+    <Reference Include="Discord.Net.Interactions">
+      <HintPath>$(DiscordNetLibPath)\Discord.Net\src\Discord.Net.Interactions\bin\Release\$(TargetFramework)\Discord.Net.Interactions.dll</HintPath>
+    </Reference>
+    <Reference Include="Discord.Net.Rest">
+      <HintPath>$(DiscordNetLibPath)\Discord.Net\src\Discord.Net.Rest\bin\Release\$(TargetFramework)\Discord.Net.Rest.dll</HintPath>
+    </Reference>
+    <Reference Include="Discord.Net.WebSocket">
+      <HintPath>$(DiscordNetLibPath)\Discord.Net\src\Discord.Net.WebSocket\bin\Release\$(TargetFramework)\Discord.Net.WebSocket.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
+  <Import Project="..\DiscordNet.Include.props"/>
+
+</Project>

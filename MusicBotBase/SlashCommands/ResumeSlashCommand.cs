@@ -7,6 +7,7 @@ using BotInterface.Channels;
 using BotInterface.Guilds;
 using BotInterface.Users;
 using BotInterface;
+using MusicBotBase.Utility;
 
 namespace MusicBotBase.SlashCommands
 {

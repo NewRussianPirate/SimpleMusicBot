@@ -26,7 +26,7 @@
         /// <summary>
         /// Skip the currently playing <see cref="ITrack"/> track.
         /// </summary>
-        /// <returns><see cref="ITrack"/> that was skipped. Null if nothing player didn't play anything.</returns>
+        /// <returns><see cref="ITrack"/> that was skipped.</returns>
         public ValueTask<ITrack?> SkipAsync();
 
         /// <summary>

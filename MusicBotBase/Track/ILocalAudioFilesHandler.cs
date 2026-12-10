@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
 
 namespace MusicBotBase.Track
@@ -7,7 +6,7 @@ namespace MusicBotBase.Track
     /// <summary>
     /// Scans for music media files on local machine and notify when files in specific directories are updated.
     /// </summary>
-    public interface ILocalTrackHandler
+    public interface ILocalAudioFilesHandler
     {
         /// <summary>
         /// Get array of base music directories.
@@ -15,14 +14,14 @@ namespace MusicBotBase.Track
         DirectoryInfo[]? MusicDirectories { get; init; }
 
         /// <summary>
-        /// Get all of the music directories.
+        /// Get all of the directories which has audio files with specified (<see cref="AudioFilesExtensions"/>) extensions, include nested directories.
         /// </summary>
         DirectoryInfo[]? AllDirectories { get; }
 
         /// <summary>
         /// Array of extensions of music files.
         /// </summary>
-        string[] MusicFilesExtensions { get; init; }
+        string[] AudioFilesExtensions { get; init; }
 
         /// <summary>
         /// Occurs when music cache is updated.
@@ -30,9 +29,9 @@ namespace MusicBotBase.Track
         event EventHandler MusicCacheUpdated;
 
         /// <summary>
-        /// Get collection of all local music in <see cref="MusicDirectories"/> grouped by album.
+        /// Get <see cref="IAudioFilesGrouper"/> instance related to this object.
         /// </summary>
-        IReadOnlyDictionary<string, IReadOnlyList<FileInfo>>? GetAllAlbums();
+        IAudioFilesGrouper AudioFilesGrouper { get; }
 
         /// <summary>
         /// Update music cache. Method need to be called when files in music directories has been added/removed/modified.

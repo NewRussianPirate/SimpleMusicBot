@@ -146,7 +146,10 @@ namespace SoundPlayer
 		public async ValueTask<ITrack?> SkipAsync()
 		{
 			if (!Playing)
-				return null;
+			{
+				Playlist.Dequeue(out var ret);
+				return ret;
+			}
 			var track = CurrentTrack;
 			try
 			{
@@ -192,7 +195,10 @@ namespace SoundPlayer
 		public ValueTask<ITrack?> SkipAsync()
 		{
 			if (!Playing)
-				return new ValueTask<ITrack?>((ITrack?)null);
+			{
+				Playlist.Dequeue(out var ret);
+				return new ValueTask<ITrack?>(ret);
+			}
 			lock (_audioCancelLock)
 			{
 				_cancelType = AudioStreamCopyCancelType.Skip;

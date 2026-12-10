@@ -1,8 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
-using System.Threading;
 using System.Threading.Tasks;
 using BotInterface.Channels;
 using BotInterface.Guilds;
@@ -11,6 +11,7 @@ using BotInterface.SlashCommands;
 using BotInterface.Users;
 using Microsoft.Extensions.Logging;
 using MusicBotBase.Track;
+using MusicBotBase.Utility;
 
 namespace MusicBotBase.SlashCommands
 {
@@ -24,6 +25,9 @@ namespace MusicBotBase.SlashCommands
 		public const string OPTION_FILE = "file";
 		public const string OPTION_FILE_DESC = "Input file index:";
 		public const string OPTION_FILE_VALUE = "file_index";
+		public const string OPTION_ALBUM = "album";
+		public const string OPTION_ALBUM_DESC = "Input album index:";
+		public const string OPTION_ALBUM_VALUE = "album_index";
 		public const string GROUP_ALL = "all";
 		public const string GROUP_ALL_DESC = "Play all music files";
 
@@ -41,6 +45,10 @@ namespace MusicBotBase.SlashCommands
 				new(OPTION_FILE, OPTION_FILE_DESC, ApplicationCommandOptionType.SubCommand, false, false, new BotSlashCommandOption[]
 				{
 					new(OPTION_FILE_VALUE, "Index of the music file", ApplicationCommandOptionType.Integer, true, true),
+				}),
+				new(OPTION_ALBUM, OPTION_ALBUM_DESC, ApplicationCommandOptionType.SubCommand, true, false, new BotSlashCommandOption[]
+				{
+					new(OPTION_ALBUM_VALUE, "Index of the album", ApplicationCommandOptionType.Integer, true, true),
 				})
 			};
 
@@ -74,103 +82,104 @@ namespace MusicBotBase.SlashCommands
 		where TAutocompleteInteraction : IDiscordAutocompleteInteraction<TAutocompOption, TEmbed, TMsgProperties, TAutocompInteractionData, TChannel,
 			TGuild, TUser, TGuildUser, TVoiceChannel>
 	{
-
 		public const sbyte MAX_AUTOCOMPLETE_VARIANTS = 25;
-
-		/// <summary>
-		/// Maximum character in embed descriprion.
-		/// </summary>
-		protected const int MAX_DESC_CHAR = 4096;
 
 		protected readonly ILogger _logger;
 
 		protected readonly ILocalTrackCreator _trackCreator;
 
-		protected readonly ILocalTrackHandler _trackHandler;
+		protected readonly ILocalAudioFilesHandler _trackHandler;
 
 		protected readonly IGuildUniqueMessagesController<TEmbed, TMsgProperties, TChannel, TUser> _playerStatusMessages;
 
 		private sbyte _autocompleteEnumMax;
 
-		private AutocompleteResult[] _allDirectories;
-
-		private string[] _allMusicFiles;
-
-		private AutocompleteResult[] _allFiles;
-
-		private bool AppendLineDescToSb(StringBuilder sb, string str)
-		{
-			sb.AppendLine(str);
-			if (sb.Length >= MAX_DESC_CHAR)
-			{
-				sb.Remove(MAX_DESC_CHAR - 1, sb.Length - MAX_DESC_CHAR);
-				return false;
-			}
-			return true;
-		}
+		/// <summary>
+		/// An array of <see cref="AutocompleteResult"/> off all albums that been founf in audio directories. This field is volatile.
+		/// </summary>
+		protected volatile AutocompleteResult[] _albumsAutocompRes;
 
 		/// <summary>
-		/// Get or set array of <see cref="AutocompleteResult"/> for all directories with music files. This property is "atomic".
+		/// List of audio files, grouped by albums with album's artist(s) name(s). This field is volatile.
 		/// </summary>
-		protected AutocompleteResult[] AllDirectories
-		{
-			get => Interlocked.CompareExchange(ref _allDirectories, _allDirectories, null)!;
-			set => Interlocked.Exchange(ref _allDirectories, value);
-		}
+		protected volatile IReadOnlyList<IReadOnlyList<string>>? _albumsList;
 
 		/// <summary>
-		/// Get or set array of <see cref="AutocompleteResult"/> for all music files. This property is "atomic".
+		/// <see cref="AutocompleteResult"/> array that represents directories with audio files. This field is volatile.
 		/// </summary>
-		protected AutocompleteResult[] AllMusicFilesAutocompRes
-		{
-			get => Interlocked.CompareExchange(ref _allFiles, _allFiles, null)!;
-			set => Interlocked.Exchange(ref _allFiles, value);
-		}
+		protected volatile AutocompleteResult[] _dirsAutocompRes;
 
 		/// <summary>
-		/// Get or set array of <see cref="AutocompleteResult"/> for all directories with music files. This property is "atomic".
+		/// An array of all audio files. This field is volatile.
 		/// </summary>
-		protected string[] AllMusicFiles
-		{
-			get => Interlocked.CompareExchange(ref _allMusicFiles, _allMusicFiles, null)!;
-			set => Interlocked.Exchange(ref _allMusicFiles, value);
-		}
+		protected volatile Lazy<IReadOnlyList<string>> _audioFilesPathes;
+
+		/// <summary>
+		/// An array of <see cref="AutocompleteResult"/> for all directories with audio files. This field is volatile.
+		/// </summary>
+		protected volatile AutocompleteResult[] _audioFilesAutocompRes;
 
 		private void UpdateAutocompleteMusicDirs()
 		{
-			var dirs = _trackHandler.AllDirectories;
+			var dirs = _trackHandler.AudioFilesGrouper.EnumerateAudioFilesInDirectories();
 			if (dirs == null)
 			{
-				AllDirectories = Array.Empty<AutocompleteResult>();
+				_dirsAutocompRes = Array.Empty<AutocompleteResult>();
 				return;
 			}
-			var res = new AutocompleteResult[dirs!.Length];
-			for (int i = 0; i < dirs!.Length; i++)
-				res[i] = new AutocompleteResult(dirs![i].Name + $" ({i})", i);
-			AllDirectories = res;
+			var res = new AutocompleteResult[dirs!.Count];
+			int i = 0;
+			foreach (var dir in dirs)
+			{
+				res[i] = new AutocompleteResult(dir!.Key.Name + $" - {dir.Value.Count} track(s) - ({i})", i);
+				i++;
+			}
+			_dirsAutocompRes = res;
 		}
 
 		private void UpdateAutocompleteMusicFiles()
 		{
-			var dirs = _trackHandler.AllDirectories;
-			if (dirs == null)
+			if (_albumsList == null || _albumsList.Count == 0)
 			{
-				AllMusicFilesAutocompRes = Array.Empty<AutocompleteResult>();
-				AllMusicFiles = Array.Empty<string>();
+				_audioFilesAutocompRes = Array.Empty<AutocompleteResult>();
+				_audioFilesPathes = new(() => Array.Empty<string>());
 				return;
 			}
 
-			var files = dirs.SelectMany(n => n.EnumerateFiles("*", SearchOption.TopDirectoryOnly)).
-				Where(n => _trackHandler.MusicFilesExtensions.Contains(n.Extension)).Select(n => n.FullName).ToArray();
-			AllMusicFiles = files;
-			var autocompFiles = new AutocompleteResult[AllMusicFiles.Length];
-			for (int i = 0; i < files.Length; i++)
-				autocompFiles[i] = new(Path.GetFileNameWithoutExtension(files[i]) + $" ({i})", i);
-			AllMusicFilesAutocompRes = autocompFiles;
+			// Get files from cached albums for "right" order
+			_audioFilesPathes = new(() => _albumsList.SelectMany(n => n).ToList());
+			var autocompFiles = new AutocompleteResult[_audioFilesPathes.Value.Count];
+			for (int i = 0; i < autocompFiles.Length; i++)
+				autocompFiles[i] = new(Path.GetFileNameWithoutExtension(_audioFilesPathes.Value[i]) + $" ({i})", i);
+			_audioFilesAutocompRes = autocompFiles;
+		}
+
+		private void UpdateAlbums()
+		{
+			var artistsGroup = _trackHandler.AudioFilesGrouper.GroupAlbumsByArtist();
+			if (artistsGroup == null || artistsGroup.Count == 0)
+			{
+				_albumsAutocompRes = Array.Empty<AutocompleteResult>();
+				_albumsList = null;
+				return;
+			}
+			_albumsList = artistsGroup.SelectMany(n => n.Value).Select(n => n.Value).ToArray();
+			var albumsArr = new AutocompleteResult[artistsGroup.Sum(n => n.Value.Count)];
+			int i = 0;
+			foreach (var artist in artistsGroup)
+			{
+				foreach (var album in artist.Value)
+				{
+					albumsArr[i] = new($"{artist.Key} - {album.Key} - {album.Value.Count} track(s) ({i})", i);
+					i++;
+				}
+			}
+			_albumsAutocompRes = albumsArr;
 		}
 
 		protected virtual void OnMusicCacheUpdated(object? sender, EventArgs? e)
 		{
+			UpdateAlbums();
 			UpdateAutocompleteMusicDirs();
 			UpdateAutocompleteMusicFiles();
 		}
@@ -181,7 +190,7 @@ namespace MusicBotBase.SlashCommands
 			protected set
 			{
 				if (value > MAX_AUTOCOMPLETE_VARIANTS)
-					throw new ArgumentException("25 is a Discord API limit.");
+					throw new ArgumentException($"{MAX_AUTOCOMPLETE_VARIANTS} is a Discord API limit.");
 				_autocompleteEnumMax = value;
 			}
 		}
@@ -208,7 +217,7 @@ namespace MusicBotBase.SlashCommands
 					{
 						if (curOption.Value is string val && !string.IsNullOrEmpty(val))
 						{
-							await interaction.RespondAsync(AllMusicFilesAutocompRes.Where(n => n.Name.Contains(val, StringComparison.OrdinalIgnoreCase)).Take(AutocompleteEnumMax));
+							await interaction.RespondAsync(_audioFilesAutocompRes.Where(n => n.Name.Contains(val, StringComparison.OrdinalIgnoreCase)).Take(AutocompleteEnumMax));
 							return;
 						}
 						break;
@@ -216,9 +225,18 @@ namespace MusicBotBase.SlashCommands
 
 				case PlayLocalCommandData.OPTION_DIR_VALUE:
 					{
-						if (AllDirectories != null && curOption.Value is string val && !string.IsNullOrEmpty(val))
+						if (_dirsAutocompRes != null && curOption.Value is string val && !string.IsNullOrWhiteSpace(val))
 						{
-							await interaction.RespondAsync(AllDirectories.Where(n => n.Name.Contains(val, StringComparison.OrdinalIgnoreCase)).Take(AutocompleteEnumMax));
+							await interaction.RespondAsync(_dirsAutocompRes.Where(n => n.Name.Contains(val, StringComparison.OrdinalIgnoreCase)).Take(AutocompleteEnumMax));
+							return;
+						}
+						break;
+					}
+				case PlayLocalCommandData.OPTION_ALBUM_VALUE:
+					{
+						if (_albumsAutocompRes.Length != 0 && curOption.Value is string val && !string.IsNullOrWhiteSpace(val))
+						{
+							await interaction.RespondAsync(_albumsAutocompRes.Where(n => n.Name.Contains(val, StringComparison.OrdinalIgnoreCase)).Take(AutocompleteEnumMax));
 							return;
 						}
 						break;
@@ -264,7 +282,7 @@ namespace MusicBotBase.SlashCommands
 
 			if (_trackHandler.AllDirectories == null || _trackHandler.AllDirectories.Length == 0)
 			{
-				await interaction.RespondAsync("Sorry, but there is no any music directories specified(((", ephemeral: true);
+				await interaction.RespondAsync("Sorry, but there is no any music directories specified :(", ephemeral: true);
 				_logger.LogError($"There is no music directories specified.");
 				return;
 			}
@@ -293,9 +311,9 @@ namespace MusicBotBase.SlashCommands
 			{
 				case PlayLocalCommandData.GROUP_ALL:
 					{
-						if (AllMusicFiles!.Length == 1)
+						if (_audioFilesPathes.Value!.Count == 1)
 						{
-							var fileName = AllMusicFiles[0];
+							var fileName = _audioFilesPathes.Value[0];
 							var track = _trackCreator.CreateTrack(fileName);
 							player.Playlist.AddTrack(track);
 							addedTracksInfo = track.ToString();
@@ -303,26 +321,26 @@ namespace MusicBotBase.SlashCommands
 						}
 						else
 						{
-							StringBuilder sb = new(AllMusicFiles.Length * 10);
-							bool requireSbAppend = true;
+							var sbCap = _audioFilesPathes.Value.Sum(n => n.LastIndexOf('.') - n.LastIndexOf(Path.DirectorySeparatorChar));
+							sbCap = sbCap > DiscordMessageStringBuilderExtensions.MSG_MAX_LENGTH ? DiscordMessageStringBuilderExtensions.MSG_MAX_LENGTH : sbCap;
+							StringBuilder sb = new(sbCap);
+							bool shouldAppend = true;
 
-							foreach (var trackPath in AllMusicFiles)
+							foreach (var trackPath in _audioFilesPathes.Value)
 							{
 								var track = _trackCreator.CreateTrack(trackPath);
 								player.Playlist.AddTrack(_trackCreator.CreateTrack(trackPath));
 								addedTracksCount++;
-								if (requireSbAppend && !AppendLineDescToSb(sb, track.ToString()))
-									requireSbAppend = false;
+								if (shouldAppend && !sb.AppendDMLine(track.ToString()))
+									shouldAppend = false;
 							}
-							sb.ToString();
+							addedTracksInfo = sb.ToString();
 						}
-
 						break;
 					}
 
 				case PlayLocalCommandData.GROUP_SELECT:
 					{
-
 						var selectOption = topStatedOption.Options.FirstOrDefault();
 						if (selectOption == null)
 						{
@@ -343,12 +361,12 @@ namespace MusicBotBase.SlashCommands
 										return;
 									}
 
-									if (fileIndx < 0 || fileIndx >= AllMusicFiles.Length)
+									if (fileIndx < 0 || fileIndx >= _audioFilesPathes.Value.Count)
 									{
-										await interaction.RespondAsync("Failed to get file: given file index is out of bounds.");
+										await interaction.ModifyRespondAsync("Failed to get file: given file index is out of bounds.");
 										return;
 									}
-									var track = _trackCreator.CreateTrack(AllMusicFiles[fileIndx]);
+									var track = _trackCreator.CreateTrack(_audioFilesPathes.Value[(int)fileIndx]);
 									player.Playlist.AddTrack(track);
 									addedTracksInfo = track.ToString();
 									addedTracksCount = 1;
@@ -367,25 +385,74 @@ namespace MusicBotBase.SlashCommands
 
 									if (dirIndx < 0 || dirIndx > _trackHandler.AllDirectories.Length)
 									{
-										await interaction.RespondAsync("Failed to get file: given file index is out of bounds.");
+										await interaction.ModifyRespondAsync("Failed to get file: given file index is out of bounds.");
 										return;
 									}
 
-									// TODO: Rework how this stuff handles tracks.
-									var dir = _trackHandler.AllDirectories[dirIndx];
 									StringBuilder sb = new();
-									bool requireSbAppend = true;
-									foreach (var file in dir.EnumerateFiles("*", SearchOption.TopDirectoryOnly).
-										Where(n => _trackHandler.MusicFilesExtensions.Contains(n.Extension)))
+									bool canAppend = true;
+									foreach (var file in _trackHandler.AudioFilesGrouper.EnumerateAudioFilesInDirectory(_trackHandler.AllDirectories[dirIndx]))
 									{
-										var track = _trackCreator.CreateTrack(file.FullName);
+										var track = _trackCreator.CreateTrack(file);
 										player.Playlist.AddTrack(track);
 										addedTracksCount++;
-										if (requireSbAppend && !AppendLineDescToSb(sb, track.ToString()))
-											requireSbAppend = false;
+										if (canAppend && !sb.AppendDMLine(track.ToString()))
+											canAppend = false;
 									}
 									addedTracksInfo = sb.ToString();
 
+									break;
+								}
+
+							case PlayLocalCommandData.OPTION_ALBUM:
+								{
+									if (_albumsList == null)
+									{
+										await interaction.RespondAsync("Failed to find any music albums :(", ephemeral: true);
+										return;
+									}
+									if (selectOption.Options.Where(n => n.Name == PlayLocalCommandData.OPTION_ALBUM_VALUE).FirstOrDefault()!.Value is not long albIndx)
+									{
+										_logger.LogError($"The value of the {topStatedOption.Name} -> {selectOption.Name} is not an int64.");
+										await interaction.ModifyRespondAsync("Failed to dispatch command: wrong value type for the subcommand given :(");
+										return;
+									}
+									try
+									{
+										var files = _albumsList[(int)albIndx];
+										StringBuilder sb = new(files.Select(n => Path.GetFileNameWithoutExtension(n)).Sum(n => n.Length));
+										bool canAppend = true;
+										foreach (var file in files)
+										{
+											if (!File.Exists(file))
+												continue;
+											try
+											{
+												var track = _trackCreator.CreateTrack(file);
+												player.Playlist.AddTrack(track);
+												addedTracksCount++;
+												if (canAppend && !sb.AppendDMLine(track.ToString()))
+													canAppend = false;
+											}
+											catch (Exception e)
+											{
+												_logger.LogError($"Failed to create track from file \"{file}\". Exception: {e}");
+												continue;
+											}
+										}
+										addedTracksInfo = sb.ToString();
+									}
+									catch (IndexOutOfRangeException)
+									{
+										await interaction.ModifyRespondAsync("Failed to add tracks from album: given album index is out of range.");
+										return;
+									}
+									catch (Exception e)
+									{
+										await interaction.ModifyRespondAsync("Failed to add tracks from specified album :(");
+										_logger.LogError($"Failed to add tracks from album with index {albIndx}. Exception: {e}");
+										return;
+									}
 									break;
 								}
 
@@ -446,7 +513,7 @@ namespace MusicBotBase.SlashCommands
 		}
 
 #pragma warning disable CS8618
-		public PlayLocalCommandDispatcher(IBotSlashCommand command, ILogger logger, ILocalTrackCreator trackCreator, ILocalTrackHandler trackHandler,
+		public PlayLocalCommandDispatcher(IBotSlashCommand command, ILogger logger, ILocalTrackCreator trackCreator, ILocalAudioFilesHandler trackHandler,
 			IGuildUniqueMessagesController<TEmbed, TMsgProperties, TChannel, TUser> soundPlayerStatusMessagesController,
 			sbyte maxAutocompleteVariants = MAX_AUTOCOMPLETE_VARIANTS) : base(command)
 		{
@@ -456,6 +523,7 @@ namespace MusicBotBase.SlashCommands
 			_trackHandler = trackHandler ?? throw new ArgumentNullException(nameof(trackHandler));
 			_trackHandler.MusicCacheUpdated += OnMusicCacheUpdated;
 			AutocompleteEnumMax = maxAutocompleteVariants;
+			UpdateAlbums();
 			UpdateAutocompleteMusicDirs();
 			UpdateAutocompleteMusicFiles();
 		}

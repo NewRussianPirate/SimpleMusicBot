@@ -9,6 +9,8 @@ namespace MusicBotBase.Track
 {
 	public class RemoteTrack : IRemoteTrack
 	{
+		private readonly string _cachedToString;
+
 		protected readonly IYtDlpProcessFactory _ytDlpProcFactory;
 
 		protected readonly string _ffmpegPath;
@@ -35,8 +37,9 @@ namespace MusicBotBase.Track
 			Duration = duration;
 			_ytDlpProcFactory = ytDlpFactory ?? throw new ArgumentNullException(nameof(ytDlpFactory));
 			_ffmpegPath = ffmpegPath;
+			_cachedToString = $"{Title}; duration: {Duration}; url: {Url}";
 		}
 
-		public override string ToString() => $"Url: {Url} ; Title: {Title}; Duration: {Duration}";
+		public override string ToString() => _cachedToString;
 	}
 }

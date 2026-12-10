@@ -7,9 +7,9 @@ using BotInterface.Channels;
 using BotInterface.Guilds;
 using BotInterface.Interactions;
 using BotInterface.SlashCommands;
-using BotInterface.SoundPlayer;
 using BotInterface.Users;
 using Microsoft.Extensions.Logging;
+using MusicBotBase.Utility;
 
 namespace MusicBotBase.SlashCommands
 {
@@ -48,22 +48,6 @@ namespace MusicBotBase.SlashCommands
 
 		public override ValueTask DispatchAutocompleteInteractionAsync(TMusicBot bot, TAutocompleteInteraction interaction)
 			=> default;
-
-		/// <summary>
-		/// Try append <see cref="ITrack"/>.ToString() to string builder. End of string builder will be removed if sb length more than
-		/// discord maximum respond length.
-		/// </summary>
-		/// <returns>Returns true if success, false if sb length is more than discord maximum respond length.</returns>
-		protected bool AppendTrackInfoToOutput(StringBuilder sb, ITrack track)
-		{
-			sb.AppendLine(track.ToString());
-			if (sb.Length > MAX_DESC_LENGTH)
-			{
-				sb.Remove(MAX_DESC_LENGTH, sb.Length - MAX_DESC_LENGTH);
-				return false;
-			}
-			return true;
-		}
 
 		public async override ValueTask DispatchSlashCommandInteractionAsync(TMusicBot bot, TSlashInteraction interaction)
 		{
@@ -125,28 +109,36 @@ namespace MusicBotBase.SlashCommands
 			}
 			else
 			{
-				StringBuilder sb = new(skipCount * 16);
+				bool canAppend = true;
+				StringBuilder sb = null;
+				try
+				{
+					sb = new(player.Playlist.Take(skipCount).Sum(n => n.ToString().Length));
+				}
+				catch (NullReferenceException)
+				{
+					canAppend = false;
+				}
 				int actualSkipped = 0;
-				bool stopAppend = false;
 				for (; actualSkipped < skipCount - 1; actualSkipped++)
 				{
 					if (!player.Playlist.Dequeue(out var track))
 						break;
-					if (!stopAppend)
-						stopAppend = !AppendTrackInfoToOutput(sb, track!);
+					if (canAppend)
+						canAppend = sb.AppendDMLine(track!.ToString());
 				}
-				if (!stopAppend)
+				// Keep the last one separate because player.SkipAsync() will skip it:
+				if (canAppend)
 				{
 					if (player.Playlist.Peek(out var track))
 					{
-						AppendTrackInfoToOutput(sb, track!);
+						sb.AppendDMLine(track!.ToString());
 						actualSkipped++;
 					}
 				}
 				embed = bot.EmbedBuilder.BuildEmbed($"Skipped {actualSkipped} tracks:", sb.ToString(), Color.Orange, true);
 			}
-			if (player.Playing)
-				await player.SkipAsync();
+			await player.SkipAsync();
 
 			await interaction.ModifyRespondAsync(embed);
 		}

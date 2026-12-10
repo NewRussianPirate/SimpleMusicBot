@@ -169,7 +169,7 @@ namespace MusicBotBase
 
 		public DispatchedCommandsBuilder<TMusicBot, TEmbedBuilder, TSlashInteraction, TAutocompleteInteraction, TSlashInteractionOption, TAutocompOption, TEmbed, TMsgProperties,
 			TInteractionData, TAutocompInteractionData, TChannel, TGuild, TUser, TGuildUser, TVoiceChannel> WithPrintDirectoriesCommand(IBotSlashCommand printDirsCmd,
-			ILocalTrackHandler trackHandler)
+			ILocalAudioFilesHandler trackHandler)
 		{
 			if (trackHandler == null)
 				throw new ArgumentNullException(nameof(trackHandler));
@@ -182,7 +182,7 @@ namespace MusicBotBase
 
 		public DispatchedCommandsBuilder<TMusicBot, TEmbedBuilder, TSlashInteraction, TAutocompleteInteraction, TSlashInteractionOption, TAutocompOption, TEmbed, TMsgProperties,
 			TInteractionData, TAutocompInteractionData, TChannel, TGuild, TUser, TGuildUser, TVoiceChannel> WithPrintDirectoriesCommand(
-			Func<BotSlashCommandData, IBotSlashCommand> cmdBuilder, ILocalTrackHandler trackHandler)
+			Func<BotSlashCommandData, IBotSlashCommand> cmdBuilder, ILocalAudioFilesHandler trackHandler)
 		{
 			if (!_cmdDispatchers.Add(new PrintDirectoriesCommandDispatcher<TMusicBot, TEmbedBuilder, TSlashInteraction, TAutocompleteInteraction, TSlashInteractionOption,
 				TAutocompOption, TEmbed, TMsgProperties, TInteractionData, TAutocompInteractionData, TChannel, TGuild, TUser,
@@ -244,7 +244,7 @@ namespace MusicBotBase
 		public DispatchedCommandsBuilder<TMusicBot, TEmbedBuilder, TSlashInteraction, TAutocompleteInteraction, TSlashInteractionOption, TAutocompOption, TEmbed, TMsgProperties,
 			TInteractionData, TAutocompInteractionData, TChannel, TGuild, TUser, TGuildUser, TVoiceChannel> WithPlayLocalCommand(IBotSlashCommand playLocalCmd,
 			ILocalTrackCreator trackCreator,
-			ILocalTrackHandler trackHandler,
+			ILocalAudioFilesHandler trackHandler,
 			IGuildUniqueMessagesController<TEmbed, TMsgProperties, TChannel, TUser> msgController)
 		{
 			if (_logger == null)
@@ -265,7 +265,7 @@ namespace MusicBotBase
 			TInteractionData, TAutocompInteractionData, TChannel, TGuild, TUser, TGuildUser, TVoiceChannel> WithPlayLocalCommand(
 			Func<BotSlashCommandData, IBotSlashCommand> cmdBuilder,
 			ILocalTrackCreator trackCreator,
-			ILocalTrackHandler trackHandler,
+			ILocalAudioFilesHandler trackHandler,
 			IGuildUniqueMessagesController<TEmbed, TMsgProperties, TChannel, TUser> msgController)
 		{
 			if (_logger == null)
@@ -286,7 +286,7 @@ namespace MusicBotBase
 			TInteractionData, TAutocompInteractionData, TChannel, TGuild, TUser, TGuildUser, TVoiceChannel> WithPlayLocalCommand(IBotSlashCommand playLocalCmd,
 			ILogger logger,
 			ILocalTrackCreator trackCreator,
-			ILocalTrackHandler trackHandler,
+			ILocalAudioFilesHandler trackHandler,
 			IGuildUniqueMessagesController<TEmbed, TMsgProperties, TChannel, TUser> msgController)
 		{
 			if (!_cmdDispatchers.Add(new PlayLocalCommandDispatcher<TMusicBot, TEmbedBuilder, TSlashInteraction, TAutocompleteInteraction, TSlashInteractionOption,
@@ -306,7 +306,7 @@ namespace MusicBotBase
 			Func<BotSlashCommandData, IBotSlashCommand> cmdBuilder,
 			ILogger logger,
 			ILocalTrackCreator trackCreator,
-			ILocalTrackHandler trackHandler,
+			ILocalAudioFilesHandler trackHandler,
 			IGuildUniqueMessagesController<TEmbed, TMsgProperties, TChannel, TUser> msgController)
 		{
 			if (!_cmdDispatchers.Add(new PlayLocalCommandDispatcher<TMusicBot, TEmbedBuilder, TSlashInteraction, TAutocompleteInteraction, TSlashInteractionOption,
@@ -420,7 +420,7 @@ namespace MusicBotBase
 			TInteractionData, TAutocompInteractionData, TChannel, TGuild, TUser, TGuildUser, TVoiceChannel> WithPlayRemoteCommand(IBotSlashCommand playRemoteCmd,
 			ILogger logger,
 			IRemoteTrackCreator trackCreator,
-			ILocalTrackHandler trackHandler,
+			ILocalAudioFilesHandler trackHandler,
 			IGuildUniqueMessagesController<TEmbed, TMsgProperties, TChannel, TUser> msgController)
 		{
 			if (!_cmdDispatchers.Add(new PlayRemoteDispatcher<TMusicBot, TEmbedBuilder, TSlashInteraction, TAutocompleteInteraction, TSlashInteractionOption,
@@ -439,7 +439,7 @@ namespace MusicBotBase
 			Func<BotSlashCommandData, IBotSlashCommand> cmdBuilder,
 			ILogger logger,
 			IRemoteTrackCreator trackCreator,
-			ILocalTrackHandler trackHandler,
+			ILocalAudioFilesHandler trackHandler,
 			IGuildUniqueMessagesController<TEmbed, TMsgProperties, TChannel, TUser> msgController)
 		{
 			if (!_cmdDispatchers.Add(new PlayRemoteDispatcher<TMusicBot, TEmbedBuilder, TSlashInteraction, TAutocompleteInteraction, TSlashInteractionOption,
@@ -455,6 +455,32 @@ namespace MusicBotBase
 
 		//----------------------------------------------------------------------------------------------------------------------------------------------//
 
+		public DispatchedCommandsBuilder<TMusicBot, TEmbedBuilder, TSlashInteraction, TAutocompleteInteraction, TSlashInteractionOption, TAutocompOption, TEmbed, TMsgProperties,
+			TInteractionData, TAutocompInteractionData, TChannel, TGuild, TUser, TGuildUser, TVoiceChannel> WithPrintAlbumsCommand(IBotSlashCommand printAlbumsCmd,
+			ILocalAudioFilesHandler trackHandler)
+		{
+			if (trackHandler == null)
+				throw new ArgumentNullException(nameof(trackHandler));
+			if (!_cmdDispatchers.Add(new PrintAlbumsCommandDispatcher<TMusicBot, TEmbedBuilder, TSlashInteraction, TAutocompleteInteraction, TSlashInteractionOption,
+				TAutocompOption, TEmbed, TMsgProperties, TInteractionData, TAutocompInteractionData, TChannel, TGuild, TUser,
+				TGuildUser, TVoiceChannel>(printAlbumsCmd, trackHandler)))
+				throw new InvalidOperationException("This command was added already.");
+			return this;
+		}
+
+		public DispatchedCommandsBuilder<TMusicBot, TEmbedBuilder, TSlashInteraction, TAutocompleteInteraction, TSlashInteractionOption, TAutocompOption, TEmbed, TMsgProperties,
+			TInteractionData, TAutocompInteractionData, TChannel, TGuild, TUser, TGuildUser, TVoiceChannel> WithPrintAlbumsCommand(
+			Func<BotSlashCommandData, IBotSlashCommand> cmdBuilder, ILocalAudioFilesHandler trackHandler)
+		{
+			if (!_cmdDispatchers.Add(new PrintAlbumsCommandDispatcher<TMusicBot, TEmbedBuilder, TSlashInteraction, TAutocompleteInteraction, TSlashInteractionOption,
+				TAutocompOption, TEmbed, TMsgProperties, TInteractionData, TAutocompInteractionData, TChannel, TGuild, TUser,
+				TGuildUser, TVoiceChannel>(cmdBuilder(new PrintAlbumsCommandData()), trackHandler)))
+				throw new InvalidOperationException("This command was added already.");
+			return this;
+		}
+
+		//----------------------------------------------------------------------------------------------------------------------------------------------//
+
 		/// <summary>
 		/// Add all commands of <see cref="MusicBotBase.SlashCommands"/> exept help command.
 		/// </summary>
@@ -462,7 +488,7 @@ namespace MusicBotBase
 			TInteractionData, TAutocompInteractionData, TChannel, TGuild, TUser, TGuildUser, TVoiceChannel> WithDefaultCommands(
 			Func<BotSlashCommandData, IBotSlashCommand> cmdBuilder,
 			ILocalTrackCreator localTrackCreator,
-			ILocalTrackHandler trackHandler,
+			ILocalAudioFilesHandler trackHandler,
 			IRemoteTrackCreator remoteTrackCreator,
 			IGuildUniqueMessagesController<TEmbed, TMsgProperties, TChannel, TUser> msgController
 			)
@@ -489,6 +515,10 @@ namespace MusicBotBase
 			_cmdDispatchers.Add(new PrintDirectoriesCommandDispatcher<TMusicBot, TEmbedBuilder, TSlashInteraction, TAutocompleteInteraction, TSlashInteractionOption,
 				TAutocompOption, TEmbed, TMsgProperties, TInteractionData, TAutocompInteractionData, TChannel, TGuild, TUser,
 				TGuildUser, TVoiceChannel>(cmdBuilder(new PrintDirectoriesSlashCommandData()), trackHandler));
+
+			_cmdDispatchers.Add(new PrintAlbumsCommandDispatcher<TMusicBot, TEmbedBuilder, TSlashInteraction, TAutocompleteInteraction, TSlashInteractionOption,
+				TAutocompOption, TEmbed, TMsgProperties, TInteractionData, TAutocompInteractionData, TChannel, TGuild, TUser,
+				TGuildUser, TVoiceChannel>(cmdBuilder(new PrintAlbumsCommandData()), trackHandler));
 
 			_cmdDispatchers.Add(new PrintPlaylistDispatcher<TMusicBot, TEmbedBuilder, TSlashInteraction, TAutocompleteInteraction, TSlashInteractionOption,
 				TAutocompOption, TEmbed, TMsgProperties, TInteractionData, TAutocompInteractionData, TChannel, TGuild, TUser,

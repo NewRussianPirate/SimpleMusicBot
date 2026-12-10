@@ -6,11 +6,5 @@ namespace BotInterface.SoundPlayer
 		/// An url of a media resource.
 		/// </summary>
 		string Url { get; }
-
-		// Task UpdateInfoAsync();
-
-		// delegate void TrackInfoUpdatedEventArgs(IRemoteTrack sender);
-
-		// event TrackInfoUpdatedEventArgs TrackInfoUpdated;
 	}
 }

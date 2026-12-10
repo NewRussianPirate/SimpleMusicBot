@@ -12,6 +12,8 @@ namespace MusicBotBase.Track
 	/// </summary>
 	public class LocalTrack : ITrack
 	{
+		private readonly string _cachedToString;
+
 		protected readonly string _path;
 
 		protected readonly string _ffmpegPath;
@@ -19,8 +21,6 @@ namespace MusicBotBase.Track
 		protected readonly string _title;
 
 		protected readonly TimeSpan _duration;
-
-		protected readonly string? _strFormat;
 
 		protected static Stream CreateFFmpeg(string filePath, string ffmpegPath)
 		{
@@ -64,18 +64,16 @@ namespace MusicBotBase.Track
 			_path = path;
 			var trackInfo = new ATL.Track(path);
 			if (string.IsNullOrEmpty(trackInfo.Title))
-				_title = path.Substring(0, path.LastIndexOf(Path.DirectorySeparatorChar));
+				_title = Path.GetFileNameWithoutExtension(path);
 			else
 				_title = trackInfo.Title;
 			_duration = TimeSpan.FromSeconds(trackInfo.Duration);
-			_strFormat = formatStr;
+			if (formatStr == null)
+				_cachedToString = $"{_title}; duration: {_duration}";
+			else
+				_cachedToString = string.Format(formatStr, _title, _duration);
 		}
 
-		public override string ToString()
-		{
-			if (string.IsNullOrEmpty(_strFormat))
-				return $"Title: {Title}; duration: {Duration}";
-			else return string.Format(_strFormat!, _title, _duration);
-		}
+		public override string ToString() => _cachedToString;
 	}
 }

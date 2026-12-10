@@ -35,7 +35,7 @@ namespace MusicBotApp.DiscordNet.AppConfigurator
 				var msgCtrl = n.GetRequiredService<IGuildUniqueMessagesController<Discord.Embed, Action<Discord.MessageProperties>, DiscordNetChannel, DiscordNetUser>>();
 				var mediaInfoExtractor = n.GetRequiredService<IAsyncRemoteMediaInfoExtractor<MediaInfoJson, PlaylistItemInfoJson>>();
 				var localTrackCreator = n.GetRequiredService<ILocalTrackCreator>();
-				var localTrackHandler = n.GetRequiredService<ILocalTrackHandler>();
+				var localTrackHandler = n.GetRequiredService<ILocalAudioFilesHandler>();
 				var remoteTrackCreator = n.GetRequiredService<IRemoteTrackCreator>();
 				var discordClient = n.GetRequiredService<DiscordSocketClient>();
 				var logger = n.GetRequiredService<ILogger>();

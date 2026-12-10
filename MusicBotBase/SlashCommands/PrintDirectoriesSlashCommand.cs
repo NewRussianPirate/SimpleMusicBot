@@ -1,7 +1,6 @@
 using System;
 using System.Linq;
 using System.Text;
-using System.Threading;
 using System.Threading.Tasks;
 using BotInterface;
 using BotInterface.Channels;
@@ -10,6 +9,7 @@ using BotInterface.Interactions;
 using BotInterface.SlashCommands;
 using BotInterface.Users;
 using MusicBotBase.Track;
+using MusicBotBase.Utility;
 
 namespace MusicBotBase.SlashCommands
 {
@@ -43,18 +43,12 @@ namespace MusicBotBase.SlashCommands
 		where TAutocompleteInteraction : IDiscordAutocompleteInteraction<TAutocompOption, TEmbed, TMsgProperties, TAutocompInteractionData, TChannel,
 			TGuild, TUser, TGuildUser, TVoiceChannel>
 	{
-		protected readonly ILocalTrackHandler _trackHandler;
 
-		private string? _directories;
+		protected readonly ILocalAudioFilesHandler _trackHandler;
 
-		/// <summary>
-		/// String representation of directory list. Can be null. This property is atomic.
-		/// </summary>
-		protected string? DirectoriesList
-		{
-			get => Interlocked.CompareExchange(ref _directories, null, null);
-			set => Interlocked.Exchange(ref _directories, value);
-		}
+		protected volatile string? _embedHeader;
+
+		protected volatile string? _embedContent;
 
 		public bool EnumerateDirectoriesOnEveryInteraction { get; set; }
 
@@ -63,17 +57,29 @@ namespace MusicBotBase.SlashCommands
 
 		private void UpdateDirectoriesList()
 		{
-			if (_trackHandler.MusicDirectories == null || _trackHandler.MusicDirectories.Length == 0
-				|| _trackHandler.AllDirectories == null || _trackHandler.AllDirectories!.Length == 0)
+			var dirGroups = _trackHandler.AudioFilesGrouper.EnumerateAudioFilesInDirectories();
+
+			// there is no audio files
+			if (dirGroups == null || dirGroups.Count == 0)
 			{
-				DirectoriesList = null;
+				_embedHeader = _embedContent = null;
 				return;
 			}
-			StringBuilder sb = new(_trackHandler.AllDirectories!.Select(n => n.Name).Sum(n => n.Length) + _trackHandler.AllDirectories!.Length * 5);
-			for (int i = 0; i < _trackHandler.AllDirectories.Length - 1; i++)
-				sb.AppendLine(_trackHandler.AllDirectories[i].Name + $" ({i});");
-			sb.Append(_trackHandler.AllDirectories[_trackHandler.AllDirectories.Length - 1].Name + $" ({_trackHandler.AllDirectories.Length - 1});");
-			DirectoriesList = sb.ToString();
+
+			var dirNamesLength = dirGroups.Sum(n => n.Key.Name.Length);
+			// '{dirName} + ({dirIndx}) + {fileName} file(s)'
+			var initalCap = (dirNamesLength + 12) * dirGroups.Count;
+			StringBuilder sb = new(initalCap);
+			bool canAppend = true;
+			uint i = 0;
+			foreach (var dir in dirGroups)
+			{
+				canAppend = sb.AppendDMLine($"{dir.Key.Name} ({i++}) - {dir.Value.Count} tracks;");
+				if (!canAppend)
+					break;
+			}
+			_embedHeader = dirGroups.Count == 1 ? $"1 directory available:" : $"{dirGroups.Count} directories available:";
+			_embedContent = sb.ToString();
 		}
 
 		protected virtual void OnMusicCacheUpdated(object? sender, EventArgs? e)
@@ -83,20 +89,20 @@ namespace MusicBotBase.SlashCommands
 
 		public async override ValueTask DispatchSlashCommandInteractionAsync(TMusicBot bot, TSlashInteraction interaction)
 		{
-			if (string.IsNullOrEmpty(DirectoriesList))
+			if (string.IsNullOrEmpty(_embedHeader))
 			{
 				await interaction.RespondAsync("There is not setuped music directories or any music files in a directories :(", ephemeral: true);
 				return;
 			}
 			else
 			{
-				TEmbed embed = bot.EmbedBuilder.BuildEmbed("Directories:", DirectoriesList, Color.DiscordMainBlue);
+				TEmbed embed = bot.EmbedBuilder.BuildEmbed(_embedHeader, _embedContent!, Color.DiscordMainBlue);
 				await interaction.RespondAsync(embed, ephemeral: true);
 			}
 
 		}
 
-		public PrintDirectoriesCommandDispatcher(IBotSlashCommand command, ILocalTrackHandler trackHandler) : base(command)
+		public PrintDirectoriesCommandDispatcher(IBotSlashCommand command, ILocalAudioFilesHandler trackHandler) : base(command)
 		{
 			_trackHandler = trackHandler ?? throw new ArgumentNullException(nameof(trackHandler));
 			_trackHandler.MusicCacheUpdated += OnMusicCacheUpdated;

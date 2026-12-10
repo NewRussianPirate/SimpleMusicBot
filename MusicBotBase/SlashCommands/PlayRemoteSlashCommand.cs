@@ -12,6 +12,7 @@ using BotInterface.SoundPlayer;
 using BotInterface.Users;
 using Microsoft.Extensions.Logging;
 using MusicBotBase.Track;
+using MusicBotBase.Utility;
 
 namespace MusicBotBase.SlashCommands
 {
@@ -78,11 +79,6 @@ namespace MusicBotBase.SlashCommands
 		where TAutocompleteInteraction : IDiscordAutocompleteInteraction<TAutocompOption, TEmbed, TMsgProperties, TAutocompInteractionData, TChannel,
 			TGuild, TUser, TGuildUser, TVoiceChannel>
 	{
-		/// <summary>
-		/// Maximum character in embed descriprion.
-		/// </summary>
-		protected const int MAX_DESC_CHAR = 4096;
-
 		protected readonly IGuildUniqueMessagesController<TEmbed, TMsgProperties, TChannel, TUser> _playerStatusMessages;
 
 		protected readonly ILogger _logger;
@@ -205,12 +201,12 @@ namespace MusicBotBase.SlashCommands
 									}
 									catch (InvalidDataException)
 									{
-										await interaction.RespondAsync("Given url doesn't contains a playlist.");
+										await interaction.ModifyRespondAsync("Given url doesn't contains a playlist.");
 										return;
 									}
 									catch (Exception e)
 									{
-										await interaction.RespondAsync("Failed to extract playlist info from the given url :(");
+										await interaction.ModifyRespondAsync("Failed to extract playlist info from the given url :(");
 										_logger.LogError($"Can't extract playlist info from a given url. Exception: {e}");
 										return;
 									}
@@ -222,12 +218,8 @@ namespace MusicBotBase.SlashCommands
 										// Check for discord msg limit:
 										if (shouldAddToSb)
 										{
-											sb.AppendLine(track.ToString());
-											if (sb.Length >= MAX_DESC_CHAR)
-											{
+											if (!sb.AppendDMLine(track.ToString()))
 												shouldAddToSb = false;
-												sb.Remove(MAX_DESC_CHAR - 1, sb.Length - MAX_DESC_CHAR);
-											}
 										}
 										player.Playlist.AddTrack(track);
 									}
@@ -244,12 +236,12 @@ namespace MusicBotBase.SlashCommands
 									}
 									catch (InvalidDataException)
 									{
-										await interaction.RespondAsync("Given url doesn't contains a playlist.");
+										await interaction.ModifyRespondAsync("Given url doesn't contains a playlist.");
 										return;
 									}
 									catch (Exception e)
 									{
-										await interaction.RespondAsync("Failed to extract playlist info from the given url :(");
+										await interaction.ModifyRespondAsync("Failed to extract playlist info from the given url :(");
 										_logger.LogError($"Can't extract playlist info from a given url. Exception: {e}");
 										return;
 									}

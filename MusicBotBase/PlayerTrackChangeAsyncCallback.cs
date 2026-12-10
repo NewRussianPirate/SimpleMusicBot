@@ -9,6 +9,7 @@ using BotInterface.Interactions;
 using BotInterface.SoundPlayer;
 using BotInterface.Users;
 using Microsoft.Extensions.Logging;
+using MusicBotBase.Utility;
 
 namespace MusicBotBase
 {
@@ -44,27 +45,34 @@ namespace MusicBotBase
 			_playerStatusMsgs = playerStatusMsgs;
 			_guildId = guildId;
 			_playlist = playlist ?? throw new ArgumentNullException(nameof(playlist));
-			_nextTracksCountInStatusMsg = nextTracksCountInStatusMsg;
+			_nextTracksCountInStatusMsg = nextTracksCountInStatusMsg > 10 ?
+				throw new ArgumentOutOfRangeException($"{nameof(nextTracksCountInStatusMsg)} must be less or equals 10.") : nextTracksCountInStatusMsg;
 		}
 
 		private string CreateTrackListStr(IReadOnlyCollection<ITrack> playlist, ITrack currentTrack)
 		{
-			if (playlist.Count == 0)
+			// if (playlist.Count == 0)
+			// 	return string.Empty;
+			// if (playlist.Count == 1)
+			// 	return currentTrack.ToString();
+			if (playlist.Count <= 1)
 				return string.Empty;
-			if (playlist.Count == 1)
-				return currentTrack.ToString();
 			else
 			{
 				var trackEnumerable = playlist.Take((int)_nextTracksCountInStatusMsg);
 				var tookCount = trackEnumerable.Count();
 				var trackIter = trackEnumerable.GetEnumerator();
 				StringBuilder sb = new(tookCount * 20);
-				sb.AppendLine(currentTrack.ToString())
-				.AppendLine()
-				.AppendLine(tookCount - 1 == 1? "------ *Next track in the playlist:* ------\n" : $"------ *Next {tookCount - 1} tracks in the playlist:* ------\n");
+				sb.AppendLine
+				(tookCount - 1 == 1 ? "------ *Next track in the playlist:* ------\n" : $"------ *Next {tookCount - 1} tracks in the playlist:* ------\n");
 				trackIter.MoveNext();
-				while (trackIter.MoveNext())
-					sb.AppendLine(trackIter.Current.ToString());
+				bool shouldAppend = true;
+				int i = 1;
+				while (trackIter.MoveNext() && shouldAppend)
+				{
+					shouldAppend = sb.AppendDMLine(trackIter.Current.ToString() + $" ({i++})");
+					shouldAppend = sb.AppendDMLine("-----------------------------");
+				}
 				return sb.ToString();
 			}
 		}
@@ -72,7 +80,7 @@ namespace MusicBotBase
 		public async ValueTask InvokeAsync(ITrack track)
 		{
 			var embedContent = CreateTrackListStr(_playlist, track);
-			var embed = _emBuilder.BuildEmbed($"Now playing ({_playlist.Count} in playlist):", embedContent, Color.Green, true);
+			var embed = _emBuilder.BuildEmbed($"Now playing ({_playlist.Count} in playlist):\n{track.ToString()}", embedContent, Color.Green, true);
 			if (!_playerStatusMsgs.TryGetMessage(_guildId, out var msg))
 			{
 				try

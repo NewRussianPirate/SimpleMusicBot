@@ -6,6 +6,7 @@ using BotInterface.Interactions;
 using BotInterface.SlashCommands;
 using BotInterface.Users;
 using Microsoft.Extensions.Logging;
+using MusicBotBase.Utility;
 
 namespace MusicBotBase.SlashCommands
 {
@@ -58,7 +59,7 @@ namespace MusicBotBase.SlashCommands
 				await interaction.RespondAsync("Playlist is empty.", ephemeral: true);
 			else
 			{
-				var embed = bot.EmbedBuilder.BuildEmbedForPlaylistItems<TEmbedBuilder, TEmbed>(player.Playlist, title: $"Playlist ({player.Playlist.Count} items):");
+				var embed = bot.EmbedBuilder.BuildEmbedForPlaylistItems<TEmbedBuilder, TEmbed>(player.Playlist, title: $"Playlist ({player.Playlist.Count} track(s)):");
 				await interaction.RespondAsync(embed, ephemeral: true);
 			}
 		}

@@ -28,7 +28,7 @@ namespace MusicBotApplicationBuilder
 		/// <see cref="IGuildUniqueMessagesController{TEmbed, TMsgProperties, TChannel, TUser}"/>, <see cref="IYtDlpProcessFactory"/>,
 		/// <see cref="IAsyncRemoteMediaInfoExtractor{T, TPlaylist}"/>, <see cref="ILocalTrackCreator"/>, <see cref="IRemoteTrackCreator"/>,
 		/// <see cref="SlashCommandDispatcherHandler{TMusicBot, TEmbedBuilder, TSlashInteraction, TAutocompleteInteraction, TSlashInteractionOption, TAutocompOption, TEmbed, TMsgProperties, TInteractionData, TAutocompInteractionData, TChannel, TGuild, TUser, TGuildUser, TVoiceChannel}"/>,
-		/// <see cref="ILocalTrackHandler"/>, <see cref="IRemoteTrackCreator"/> with default implementations. Command dispatchers list shuold be added manually.
+		/// <see cref="ILocalAudioFilesHandler"/>, <see cref="IRemoteTrackCreator"/> with default implementations. Command dispatchers list shuold be added manually.
 		/// </summary>
 		/// <param name="spBuilder">If parameter is null, then default <see cref="SoundPlayerBuilder"/> will be added.</param>
 		/// <param name="logger">Logger will be ignored if null.</param>
@@ -85,13 +85,13 @@ namespace MusicBotApplicationBuilder
 			services.AddSingleton<ILocalTrackCreator, FFmpegLocalTrackCreator>(
 				n => new FFmpegLocalTrackCreator(n.GetRequiredService<IOptions<MusicBotSettings>>().Value.FFmpegPath, null));
 
-			services.AddSingleton<ILocalTrackHandler, LocalTrackHandler>(n =>
+			services.AddSingleton<ILocalAudioFilesHandler, LocalAudioFilesHandler>(n =>
 			{
 				var options = n.GetRequiredService<IOptions<MusicBotSettings>>();
 				DirectoryInfo[]? dirs = null;
 				if (options.Value.MusicDirectories != null && options.Value.MusicDirectories.Length != 0)
 					dirs = options.Value.MusicDirectories.Select(n => new DirectoryInfo(n)).ToArray();
-				return new LocalTrackHandler(n.GetRequiredService<ILogger>(), dirs, options.Value.MusicFileExtensions);
+				return new LocalAudioFilesHandler(n.GetRequiredService<ILogger>(), dirs, options.Value.MusicFileExtensions);
 			});
 
 			services.AddSingleton<IRemoteTrackCreator, YtDlpRemoteTrackCreator>(n =>

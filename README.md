@@ -41,6 +41,7 @@ Play local audio files from directories, that been specified in config.
 - play-l all - Add all audio files to the playlist.
 - play-l select file - Add selected audio file to the playlist.
 - play-l select directory - Add all audio files from selected directory to the playlist.
+- play-l select album - Add audio files from selected album.
 #### stop
 Stop playing audio.
 #### skip [number]
@@ -51,6 +52,8 @@ Continue playing music if playlist isn't empty.
 Print playlist's content.
 #### print-dirs
 Print names and indexes of all of the directories with audio.
+#### print-alb
+Print names and indexes of all of music albums.
 #### play-r
 Play remote audio track from a web site.
 - play-r single - Add 1 track to the playlist, even if link is a playlist.

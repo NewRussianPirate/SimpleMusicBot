@@ -31,6 +31,15 @@
     </None>
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="..\LICENSE">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Include="..\THIRD-PARTY-LICENSES.md">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
   <ItemGroup Condition="!$(DefineConstants.Contains('DISCORD_NET_LIB'))">
     <Compile Remove="DiscordNet\*.cs"/>
   </ItemGroup>
